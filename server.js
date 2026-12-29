@@ -1,10 +1,11 @@
 // HTTP entry point: static pages, the JSON API, and one MCP endpoint per shop.
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { aiEnabled, generateListings, summarizeGaps } from "./lib/ai.js";
 import { buildShopServer } from "./lib/mcp.js";
 import { slugify, verifyCapture } from "./lib/shop.js";
-import { load, save } from "./lib/store.js";
+import { findCart, findShop, load, save } from "./lib/store.js";
 
 const PORT = process.env.PORT || 3000;
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "sb";
@@ -12,13 +13,13 @@ const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "sb";
 const app = express();
 app.set("trust proxy", 1); // Render terminates TLS; this makes req.protocol report https
 app.use(express.json({ limit: "200kb" }));
-app.use(express.static(new URL("./public", import.meta.url).pathname));
+app.use(express.static(fileURLToPath(new URL("./public", import.meta.url))));
 
 const baseUrl = (req) => process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
 
 // Loads the shop named in the URL or ends the request with a 404.
 function shopOr404(req, res) {
-  const shop = load().shops[req.params.shop];
+  const shop = findShop(load(), req.params.shop);
   if (!shop) res.status(404).json({ error: "No such shop." });
   return shop;
 }
@@ -73,14 +74,14 @@ app.all("/mcp/:shop", (req, res) => {
 
 app.get("/api/carts/:id", (req, res) => {
   const db = load();
-  const cart = db.carts[req.params.id];
+  const cart = findCart(db, req.params.id);
   if (!cart) return res.status(404).json({ error: "No such cart." });
-  res.json({ ...cart, shopName: db.shops[cart.shop]?.name ?? cart.shop });
+  res.json({ ...cart, shopName: findShop(db, cart.shop)?.name ?? cart.shop });
 });
 
 app.post("/api/carts/:id/paid", (req, res) => {
   const db = load();
-  const cart = db.carts[req.params.id];
+  const cart = findCart(db, req.params.id);
   // ponytail: trusts the capture the browser reports, after checking status and amount against our cart.
   // With a sandbox client secret, confirm here via GET /v2/checkout/orders/{id} before marking paid.
   const result = verifyCapture(cart, req.body);

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildCart, searchProducts, slugify, verifyCapture } from "../lib/shop.js";
-import { fallbackListings } from "../lib/ai.js";
+import { cleanListings, fallbackListings } from "../lib/ai.js";
 
 const seed = JSON.parse(readFileSync(new URL("../seed.json", import.meta.url), "utf8"));
 const shop = seed.shops["sweet-crumb-bakery"];
@@ -42,7 +42,7 @@ test("cart rejects bad input", () => {
 test("capture is accepted only when completed, unpaid and the amount matches", () => {
   const cart = { status: "pending", total: 36 };
   assert.deepEqual(verifyCapture(cart, paidOrder("36.00")), {
-    paypalOrderId: "ORDER1", captureId: "CAP1", payer: { name: "Ada Buyer", email: "ada@example.com" },
+    paypalOrderId: "ORDER1", captureId: "CAP1", payer: { name: "Ada Buyer" },
   });
   assert.match(verifyCapture(cart, paidOrder("1.00")).error, /does not match/);
   assert.match(verifyCapture(cart, paidOrder("36.00", "APPROVED")).error, /not completed/);
@@ -54,4 +54,11 @@ test("fallback listing parser reads name, price and description, skips unpriced 
   const out = fallbackListings("Banana bread - $8.50 - moist, no nuts\nOur story since 1990\nBagels: 7");
   assert.equal(out.length, 2);
   assert.deepEqual(out[0], { name: "Banana bread", price: 8.5, description: "moist, no nuts", attributes: {} });
+});
+
+test("AI listings: a non-list reply is an error (so the fallback runs) and long text is capped", () => {
+  assert.throws(() => cleanListings({ products: [] }), /list/);
+  const [mug] = cleanListings([{ name: "Mug", price: "18", description: "x".repeat(5000) }, { name: "No price" }, null]);
+  assert.equal(mug.price, 18);
+  assert.equal(mug.description.length, 1000);
 });

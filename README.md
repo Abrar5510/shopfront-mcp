@@ -93,20 +93,20 @@ To poke at the tools directly: `npx @modelcontextprotocol/inspector`.
 ### Tests
 
 ```bash
-npm test
+npm test   # needs no keys or network
 ```
 
 ## Project layout
 
 ```
 server.js          HTTP routes: API, MCP endpoint, static pages
-lib/shop.js        Pure logic: search, cart totals, capture checks (unit-tested)
+lib/shop.js        Pure logic: search, cart totals, capture checks
 lib/mcp.js         The per-shop MCP server and its four tools
 lib/ai.js          Gemini calls and their fallbacks
 lib/store.js       JSON-file storage
 public/            index.html (onboarding), pay.html (checkout), dash.html (dashboard)
 seed.json          Demo shop loaded on first run
-test/              node:test unit tests
+test/              node:test: pure logic, plus the running server over HTTP and MCP
 api/index.js       Vercel function entry (vercel.json routes /api and /mcp to it)
 render.yaml        One-click Render deploy
 ```
@@ -120,7 +120,7 @@ render.yaml        One-click Render deploy
 ## Known limits
 
 - **Capture is reported by the browser.** This build uses PayPal's public sandbox client ID (`sb`) and has no client secret, so the server cannot call PayPal to confirm a capture. It checks the reported status and amount against its own cart. With credentials, the fix is one server call to `GET /v2/checkout/orders/{id}`; the spot is marked in `server.js`.
-- **No merchant login.** The dashboard URL is the access. Add auth before real use.
+- **No merchant login.** The dashboard URL is the access. Buyers' emails are never stored or shown for this reason. Add auth before real use.
 - **JSON-file storage** with no locking: fine for one process, not for scale.
 - **Sandbox only.** No real money moves.
 
