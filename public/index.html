@@ -3,40 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shopfront · Make your shop buyable by AI agents</title>
+  <title>Shopfront: make your shop buyable by AI assistants</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <header class="top">
-    <a class="brand" href="/">Shop<span>front</span></a>
-    <a href="dash.html?shop=sweet-crumb-bakery">See the demo shop's dashboard →</a>
-  </header>
-
-  <h1>Let AI assistants sell for your shop.</h1>
-  <p class="lead">Paste your products however you have them. Shopfront writes listings AI agents can understand, gives your shop its own connector, and takes payment with PayPal.</p>
-
-  <div class="grid two">
-    <form id="form" class="card">
-      <h2>1. Tell us about your shop</h2>
-      <label for="name">Shop name</label>
-      <input id="name" required minlength="2" maxlength="60" placeholder="Clay Corner Pottery" autocomplete="organization">
-      <label for="policies">Policies <small>(pickup, delivery, refunds, lead time)</small></label>
-      <input id="policies" maxlength="2000" placeholder="Ships in 3 days. Free returns within 14 days.">
-      <label for="products">Products <small>(one per line, with a price)</small></label>
-      <textarea id="products" required placeholder="Blue stoneware mug - $18 - 350ml, dishwasher safe&#10;Small planter - $25 - drainage hole, 12cm wide"></textarea>
-      <div style="margin-top:16px"><button id="submit">Create my shopfront</button></div>
-      <div id="error" class="error" role="alert" hidden></div>
-    </form>
-
-    <section id="result" class="card" aria-live="polite">
-      <h2>2. Connect it to an AI assistant</h2>
-      <p class="muted">Your shop's connector URL will appear here. Add it as a custom connector in an AI assistant and ask it to shop.</p>
-    </section>
+<div class="sign">
+  <div class="awning"></div>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">Shopfront</a>
+      <a href="dash.html?shop=sweet-crumb-bakery">Demo dashboard</a>
+    </header>
+    <div class="split">
+      <div>
+        <h1>Let AI assistants sell for your shop</h1>
+        <p class="lead">Paste your products. Shopfront writes the listings and gives your shop a link that AI assistants can search and order from.</p>
+      </div>
+      <form id="form" class="card">
+        <label for="name">Shop name</label>
+        <input id="name" required minlength="2" maxlength="60" placeholder="Clay Corner Pottery" autocomplete="organization">
+        <label for="policies">Policies <small>(pickup, delivery, refunds, lead time)</small></label>
+        <input id="policies" maxlength="2000" placeholder="Ships in 3 days. Free returns within 14 days.">
+        <label for="products">Products <small>(one per line, with a price)</small></label>
+        <textarea id="products" required placeholder="Blue stoneware mug - $18 - 350ml, dishwasher safe&#10;Small planter - $25 - drainage hole, 12cm wide"></textarea>
+        <div class="actions"><button id="submit">Create my shopfront</button></div>
+        <div id="error" class="error" role="alert" hidden></div>
+      </form>
+    </div>
   </div>
+</div>
+<main class="wrap">
+  <section id="result" class="block" aria-live="polite" tabindex="-1" hidden></section>
+
+  <section class="block">
+    <h2>What an assistant sees</h2>
+    <p class="muted">These are the live listings of the demo shop, Sweet Crumb Bakery. Allergens and lead times are spelled out so an assistant does not have to guess.</p>
+    <ul class="listings" id="demo"></ul>
+  </section>
+
+  <section class="block split wide">
+    <div>
+      <h2>What an assistant can do</h2>
+      <p>Read your policies, search your products, ask a question and start a checkout. Prices always come from your shop, never from the assistant.</p>
+    </div>
+    <div>
+      <h2>How the buyer pays</h2>
+      <p>The assistant hands over a PayPal link. This demo uses the PayPal sandbox, so no real money moves.</p>
+    </div>
+  </section>
 </main>
 <script type="module">
-import { api, el, money } from "./app.js";
+import { api, el, listing } from "./app.js";
 
 const form = document.getElementById("form");
 const submit = document.getElementById("submit");
@@ -48,19 +65,22 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   error.hidden = true;
   submit.disabled = true;
-  submit.textContent = "Writing your listings…";
+  submit.textContent = "Writing your listings...";
   try {
     const shop = await api("/api/shops", { name: value("name"), policies: value("policies"), products: value("products") });
-    const copy = el("button", { class: "ghost", type: "button" }, "Copy URL");
-    copy.onclick = async () => { await navigator.clipboard.writeText(shop.mcpUrl); copy.textContent = "Copied"; };
+    const copy = el("button", { type: "button" }, "Copy link");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(shop.mcpUrl); copy.textContent = "Copied"; }
+      catch { copy.textContent = "Select the link to copy it"; }
+    };
     result.replaceChildren(
-      el("h2", {}, "2. Connect it to an AI assistant"),
-      el("p", {}, "Your shop is live. Add this URL as a custom connector:"),
+      el("h2", {}, `${shop.name} is ready`),
+      el("p", {}, "Add this link as a custom connector in your AI assistant, then ask it to shop."),
       el("code", { class: "url" }, shop.mcpUrl),
-      el("p", {}, copy, " ", el("a", { href: shop.dashboardUrl }, "Open your dashboard →")),
-      el("h2", { style: "margin-top:22px" }, `${shop.products.length} listings created`),
-      ...shop.products.map((p) => el("div", { class: "row" },
-        el("div", {}, p.name, el("div", { class: "sub" }, p.description)), el("div", {}, money(p.price)))));
+      el("div", { class: "actions" }, copy, el("a", { href: shop.dashboardUrl }, "Open your dashboard")),
+      el("ul", { class: "listings" }, ...shop.products.map(listing)));
+    result.hidden = false;
+    result.focus();
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
@@ -69,6 +89,10 @@ form.addEventListener("submit", async (event) => {
     submit.textContent = "Create my shopfront";
   }
 });
+
+api("/api/shops/sweet-crumb-bakery")
+  .then((shop) => document.getElementById("demo").replaceChildren(...shop.products.map(listing)))
+  .catch(() => document.getElementById("demo").replaceChildren(el("li", { class: "muted" }, "The demo listings could not load.")));
 </script>
 </body>
 </html>

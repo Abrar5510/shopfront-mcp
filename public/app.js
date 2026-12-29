@@ -18,3 +18,18 @@ export async function api(path, body) {
   if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
   return data;
 }
+
+// One product as an assistant sees it. Attributes are whatever the shop published, e.g. { allergens: ["egg"] }.
+export function listing(product) {
+  const label = (key) => {
+    const words = key.replace(/([A-Z])/g, " $1").toLowerCase();
+    return words[0].toUpperCase() + words.slice(1);
+  };
+  const facts = Object.entries(product.attributes ?? {})
+    .filter(([, v]) => v !== null && v !== false && v !== "" && !(Array.isArray(v) && !v.length))
+    .map(([key, v]) => (v === true ? label(key) : `${label(key)}: ${[v].flat().join(", ")}`));
+  return el("li", {},
+    el("h3", {}, el("span", {}, product.name), el("span", {}, money(product.price))),
+    el("p", {}, product.description),
+    facts.length ? el("p", { class: "sub" }, `${facts.join(". ")}.`) : null);
+}

@@ -45,7 +45,7 @@ app.post("/api/shops", async (req, res) => {
   for (let n = 2; db.shops[slug]; n++) slug = `${slugify(name)}-${n}`;
   db.shops[slug] = { name, policies, products: listings.map((l, i) => ({ id: `p${i + 1}`, ...l })) };
   save(db);
-  res.status(201).json({ slug, mcpUrl: `${baseUrl(req)}/mcp/${slug}`, dashboardUrl: `${baseUrl(req)}/dash.html?shop=${slug}`, products: db.shops[slug].products });
+  res.status(201).json({ slug, name, mcpUrl: `${baseUrl(req)}/mcp/${slug}`, dashboardUrl: `${baseUrl(req)}/dash.html?shop=${slug}`, products: db.shops[slug].products });
 });
 
 app.get("/api/shops/:shop", (req, res) => {

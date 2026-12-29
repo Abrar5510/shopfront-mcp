@@ -20,11 +20,13 @@ A merchant pastes their products in any format. Shopfront:
 
 ## Screenshots
 
-| Merchant onboarding (Gemini writes the listings) | PayPal checkout link an agent hands the buyer |
+| A new shop and its listings | The PayPal checkout link an assistant hands the buyer |
 |---|---|
 | ![Onboarding](docs/screenshots/1-onboarding.png) | ![Checkout](docs/screenshots/2-checkout.png) |
-| **Merchant dashboard with listing gaps** | **Every question AI agents asked** |
-| ![Dashboard](docs/screenshots/3-dashboard.png) | ![Agent activity](docs/screenshots/4-agent-activity.png) |
+
+![The dashboard: orders, missing listings and what assistants asked](docs/screenshots/3-dashboard.png)
+
+Taken locally with sample orders and no Gemini key, so the new shop's listings are the plain fallback version.
 
 ## How it works
 
