@@ -13,6 +13,8 @@ A merchant pastes their products in any format. Shopfront:
 
 ## Live demo
 
+**[Watch the 93-second demo video](https://github.com/Abrar5510/shopfront-mcp/releases/download/demo-v1/shopfront-demo.mp4)**
+
 **https://shopfront-mcp.vercel.app** (PayPal sandbox; no account or keys needed)
 
 - Dashboard: https://shopfront-mcp.vercel.app/dash.html?shop=sweet-crumb-bakery
